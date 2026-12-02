@@ -31,3 +31,6 @@ dist-ssr
 # El-share runtime storage
 /backend/el-share-api/storage/*
 !/backend/el-share-api/storage/.htaccess
+
+# Local HTTPS certificates
+*.pem

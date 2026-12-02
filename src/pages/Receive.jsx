@@ -1,8 +1,9 @@
-import { Download as DownloadIcon, Wifi, LoaderCircle, Check } from 'lucide-react';
+import { Download as DownloadIcon, Wifi, LoaderCircle, Check, ScanLine } from 'lucide-react';
 import { Link } from "react-router-dom"
 import { useCallback, useEffect, useState } from 'react';
 import { API_BASE_URL } from '../config/api';
 import { useToast } from '../components/ToastContext';
+import QRScanner from '../components/QRScanner';
 
 const Receive = () => {
     const { showToast } = useToast();
@@ -11,11 +12,45 @@ const Receive = () => {
     const [deviceKey, setDeviceKey] = useState('');
     const [receivedFiles, setReceivedFiles] = useState([]);
     const [selectedFiles, setSelectedFiles] = useState([]);
-    const [activeTab, setActiveTab] = useState('send');
+    const [activeTab, setActiveTab] = useState('receive');
     const [downloadProgress, setDownloadProgress] = useState({});
     const [isUploading, setIsUploading] = useState(false);
     const [downloadedFiles, setDownloadedFiles] = useState([]);
-    const pairingToken = new URLSearchParams(window.location.search).get('token');
+    const [showScanner, setShowScanner] = useState(false);
+    const [pairingToken, setPairingToken] = useState(
+        () => new URLSearchParams(window.location.search).get('token')
+    );
+
+    const handleQRScan = useCallback((decodedText) => {
+        try {
+            const scannedUrl = new URL(decodedText);
+
+            if (scannedUrl.origin !== window.location.origin) {
+                throw new Error('This QR code does not belong to El-Share.');
+            }
+
+            const token = scannedUrl.searchParams.get('token');
+
+            if (!token || !scannedUrl.pathname.endsWith('/receive')) {
+                throw new Error('Invalid El-Share QR code.');
+            }
+
+            const updatedUrl = new URL(window.location.href);
+            updatedUrl.searchParams.set('token', token);
+
+            window.history.replaceState({}, '', updatedUrl.toString());
+
+            setShowScanner(false);
+            setPairingToken(token);
+
+        } catch (error) {
+            showToast({
+                title: 'Invalid QR Code',
+                message: error.message || 'Could not read this QR code.',
+                type: 'error'
+            });
+        }
+    }, [showToast]);
 
     useEffect(() => {
         if (!pairingToken) {
@@ -390,6 +425,16 @@ const Receive = () => {
                         Received files
                     </h2>
 
+                    {!pairingToken && (
+                        <button
+                            onClick={() => setShowScanner(true)}
+                            className="inline-flex items-center gap-2 rounded-xl bg-[#7F2929] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#963434]"
+                        >
+                            <ScanLine size={18} />
+                            Scan QR Code
+                        </button>
+                    )}
+
                     {receivedFiles.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-white/10 bg-[#171717] px-4 py-8 text-center text-sm text-[#88827D]">
                             No files received yet. Files sent from your connected device will appear here.
@@ -442,6 +487,13 @@ const Receive = () => {
                             </button>
                         </div>
                     )))}
+
+                    {showScanner && (
+                        <QRScanner
+                            onScan={handleQRScan}
+                            onClose={() => setShowScanner(false)}
+                        />
+                    )}
                 </div>
             )}
         </div>

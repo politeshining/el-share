@@ -380,7 +380,9 @@ const Send = () => {
 
                             <div className="mt-4 flex items-center justify-center rounded-xl border border-white/10 bg-[white] p-4">
                                 <QRCodeSVG
-                                    value={`${window.location.origin}/receive?token=${pairingToken}`}
+                                    value={`${import.meta.env.DEV
+                                        ? 'https://10.187.237.186:5173'
+                                        : window.location.origin}/receive?token=${pairingToken}`}
                                     size={220}
                                     level="H"
                                     bgColor="#FFFFFF"
